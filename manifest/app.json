@@ -1,0 +1,43 @@
+{
+  "name": "AI Chatbot Widget",
+  "uid": "ai-chatbot-widget",
+  "description": "Content-aware AI chatbot powered by Google Gemini with vector search. Automatically learns from your Stack content to provide intelligent, contextual responses.",
+  "version": "1.0.0",
+  "icon": "🤖",
+  "targets": [
+    {
+      "type": "stack",
+      "location": "stack-dashboard"
+    }
+  ],
+  "hosting": {
+    "enabled": true,
+    "directories": {
+      "app": ""
+    }
+  },
+  "webhooks": [
+    {
+      "target_url": "${HOST_URL}/api/webhook",
+      "channels": [
+        "entry.create",
+        "entry.update",
+        "entry.delete",
+        "entry.publish",
+        "entry.unpublish"
+      ]
+    }
+  ],
+  "config": {
+    "gemini_api_key": {
+      "type": "text",
+      "label": "Google Gemini API Key",
+      "placeholder": "Enter your Gemini API key",
+      "required": true,
+      "help_text": "Get your free API key from https://aistudio.google.com/app/apikey"
+    }
+  },
+  "installation": {
+    "redirect_url": "${HOST_URL}/?installed=true"
+  }
+}
