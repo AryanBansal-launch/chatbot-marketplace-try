@@ -1,31 +1,64 @@
 {
-  "name": "AI Chatbot Widget",
-  "uid": "ai-chatbot-widget",
-  "description": "Content-aware AI chatbot powered by Google Gemini with vector search. Automatically learns from your Stack content to provide intelligent, contextual responses.",
-  "version": "1.0.0",
+  "uid": "691ab20c05d018f673a8a409",
+  "name": "TestBot_Aryan",
+  "description": "Content-aware AI chatbot powered by Google Gemini with vector search",
+  "target_type": "stack",
+  "visibility": "private",
+  "version": 2,
   "icon": "🤖",
-  "targets": [
-    {
-      "type": "stack",
-      "location": "stack-dashboard"
-    }
-  ],
-  "hosting": {
-    "enabled": true,
-    "directories": {
-      "app": ""
+  "oauth": {
+    "client_id": "fE5M4ShgHYkbF21m",
+    "client_secret": "UFYP6MY1HTjkdn2hrO6fwS4z7GLAv5CR",
+    "redirect_uri": "https://chatbot-marketplace-try.contentstackapps.com/oauth/callback",
+    "user_token_config": {
+      "enabled": false,
+      "scopes": [],
+      "allow_pkce": false
+    },
+    "app_token_config": {
+      "enabled": false,
+      "scopes": []
     }
   },
+  "group": "user",
+  "type": "app",
+  "hosting": {
+    "provider": "launch",
+    "deployment_url": "https://chatbot-marketplace-try.contentstackapps.com",
+    "environment_uid": "691ab0bb7ecdc6639dd47e6a",
+    "project_uid": "691ab0bb7ecdc6639dd47e63"
+  },
+  "advanced_settings": {
+    "variables": {},
+    "mappings": {},
+    "rewrites": []
+  },
+  "ui_locations": [
+    {
+      "type": "stack_dashboard",
+      "meta": {
+        "path": "/",
+        "name": "Chatbot Dashboard",
+        "icon": "💬"
+      }
+    }
+  ],
   "webhooks": [
     {
-      "target_url": "${HOST_URL}/api/webhook",
+      "name": "Content Sync Webhook",
+      "target_url": "https://chatbot-marketplace-try.contentstackapps.com/api/webhook",
       "channels": [
         "entry.create",
         "entry.update",
         "entry.delete",
         "entry.publish",
         "entry.unpublish"
-      ]
+      ],
+      "retry_policy": {
+        "max_retry": 3,
+        "retry_delay": 300
+      },
+      "concise_payload": false
     }
   ],
   "config": {
@@ -33,11 +66,65 @@
       "type": "text",
       "label": "Google Gemini API Key",
       "placeholder": "Enter your Gemini API key",
+      "instruction": "Get your free API key from https://aistudio.google.com/app/apikey",
       "required": true,
-      "help_text": "Get your free API key from https://aistudio.google.com/app/apikey"
+      "default": ""
+    },
+    "contentstack_stack_api_key": {
+      "type": "text",
+      "label": "Stack API Key",
+      "placeholder": "Your Stack API Key",
+      "instruction": "Found in Stack → Settings → Stack Details",
+      "required": true,
+      "default": ""
+    },
+    "contentstack_delivery_token": {
+      "type": "text",
+      "label": "Delivery Token",
+      "placeholder": "Your Delivery Token",
+      "instruction": "Found in Stack → Settings → Tokens",
+      "required": true,
+      "default": ""
+    },
+    "contentstack_environment": {
+      "type": "text",
+      "label": "Environment",
+      "placeholder": "production",
+      "instruction": "Environment name (e.g., production, staging)",
+      "required": true,
+      "default": "production"
+    },
+    "contentstack_region": {
+      "type": "select",
+      "label": "Region",
+      "instruction": "Select your Contentstack region",
+      "required": true,
+      "default": "US",
+      "options": [
+        {
+          "label": "North America (US)",
+          "value": "US"
+        },
+        {
+          "label": "Europe (EU)",
+          "value": "EU"
+        },
+        {
+          "label": "Azure North America",
+          "value": "AZURE_NA"
+        },
+        {
+          "label": "Azure Europe",
+          "value": "AZURE_EU"
+        },
+        {
+          "label": "GCP North America",
+          "value": "GCP_NA"
+        }
+      ]
     }
   },
   "installation": {
-    "redirect_url": "${HOST_URL}/?installed=true"
+    "redirect_url": "https://chatbot-marketplace-try.contentstackapps.com/?installed=true"
   }
 }
