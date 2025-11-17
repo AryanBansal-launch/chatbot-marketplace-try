@@ -1,6 +1,10 @@
-# AI-Powered Chatbot Marketplace App 🤖
+# AI-Powered Chatbot (Next.js) 🤖
 
-A beautiful, content-aware chatbot powered by Google Gemini AI with vector-based knowledge retrieval.
+> **⚠️ This app has been converted to Next.js!**  
+> **See [README-NEXTJS.md](README-NEXTJS.md) for the complete guide.**  
+> **Quick start: [QUICK-START.md](QUICK-START.md)**
+
+A beautiful, content-aware chatbot powered by Google Gemini AI with vector-based knowledge retrieval. Built with **Next.js 14** for seamless deployment on Contentstack Launch.
 
 ## ✨ Features
 
@@ -12,41 +16,37 @@ A beautiful, content-aware chatbot powered by Google Gemini AI with vector-based
 - 💬 **Floating Widget** - Easy-to-integrate chatbot widget for any website
 - 📱 **Responsive Design** - Works great on desktop and mobile
 
-## 🚀 Quick Start
+## 🚀 Quick Start (Next.js)
 
-### 1. Setup Environment
-
-Create a `.env` file with your Gemini API key:
-
-```bash
-GEMINI_API_KEY=your_gemini_api_key_here
-PORT=3000
-```
-
-Get your free API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
-
-### 2. Install Dependencies
+### 1. Install Dependencies
 
 ```bash
 npm install
 ```
 
-### 3. Build the Frontend
+### 2. Setup Environment
+
+Create `.env.local`:
 
 ```bash
-npm run build
+GEMINI_API_KEY=your_gemini_api_key_here
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-### 4. Start the Server
+Get your free API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
+
+### 3. Run Development Server
 
 ```bash
-npm run start
+npm run dev
 ```
 
-### 5. Access the App
+### 4. Access the App
 
 - **Dashboard**: `http://localhost:3000`
 - **Chat UI**: `http://localhost:3000/chat-ui`
+
+**For complete setup instructions, see [QUICK-START.md](QUICK-START.md)**
 
 ## 🧠 Content-Aware Features
 
@@ -251,6 +251,25 @@ Ensure `GEMINI_API_KEY` is set in your deployment environment.
 ## 🤝 Contributing
 
 Feel free to submit issues and enhancement requests!
+
+## 📚 Documentation
+
+This README contains the core features and setup. For detailed Next.js-specific documentation:
+
+- **[QUICK-START.md](QUICK-START.md)** - Get running in 5 minutes ⚡
+- **[README-NEXTJS.md](README-NEXTJS.md)** - Complete Next.js guide 📖
+- **[MIGRATION-TO-NEXTJS.md](MIGRATION-TO-NEXTJS.md)** - Migration details 🔄
+
+## 🚀 Why Next.js?
+
+This app was converted from Vite + Express to **Next.js 14** for:
+- ✅ **Simpler deployment** - One deploy instead of two
+- ✅ **Launch optimized** - Auto-detected by Contentstack Launch
+- ✅ **Built-in API routes** - No separate backend server needed
+- ✅ **Better performance** - Optimized builds and faster development
+- ✅ **TypeScript support** - Type safety out of the box
+
+See [MIGRATION-TO-NEXTJS.md](MIGRATION-TO-NEXTJS.md) for details.
 
 ## 📄 License
 
