@@ -153,7 +153,8 @@
   // Create iframe
   const iframe = document.createElement('iframe');
   iframe.id = 'cs-chatbot-iframe';
-  iframe.src = `${window.location.protocol}//${window.location.host}/chat-ui?site_key=${encodeURIComponent(siteKey)}`;
+  // Always point to the chatbot app URL, not the parent page
+  iframe.src = `https://chatbot-marketplace-try.contentstackapps.com/chat-ui?site_key=${encodeURIComponent(siteKey)}`;
   iframe.setAttribute('title', 'AI Chatbot Assistant');
 
   // Create toggle button
