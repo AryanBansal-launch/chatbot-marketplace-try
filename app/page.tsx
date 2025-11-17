@@ -1,11 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import './dashboard.css'
 
 export default function Dashboard() {
   const [copied, setCopied] = useState(false)
   const [siteKey, setSiteKey] = useState('demo-site')
+  const [syncing, setSyncing] = useState(false)
+  const [syncResult, setSyncResult] = useState<any>(null)
+  const [knowledgeStats, setKnowledgeStats] = useState<any>(null)
   
   // Use environment variable or current origin
   const host = typeof window !== 'undefined' 
@@ -27,6 +30,37 @@ export default function Dashboard() {
     setTimeout(() => setCopied(false), 2000)
   }
 
+  const fetchKnowledgeStats = async () => {
+    try {
+      const response = await fetch('/api/knowledge')
+      const data = await response.json()
+      setKnowledgeStats(data)
+    } catch (error) {
+      console.error('Failed to fetch knowledge stats:', error)
+    }
+  }
+
+  const triggerSync = async () => {
+    setSyncing(true)
+    setSyncResult(null)
+    try {
+      const response = await fetch('/api/sync', { method: 'POST' })
+      const data = await response.json()
+      setSyncResult(data)
+      // Refresh knowledge stats after sync
+      await fetchKnowledgeStats()
+    } catch (error: any) {
+      setSyncResult({ status: 'error', message: error.message })
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  // Fetch knowledge stats on mount
+  useEffect(() => {
+    fetchKnowledgeStats()
+  }, [])
+
   return (
     <div className="dashboard-root">
       <div className="dashboard-card">
@@ -34,6 +68,86 @@ export default function Dashboard() {
           <div className="dashboard-icon">🤖</div>
           <h1>AI Chatbot Widget</h1>
           <p>Add intelligent AI-powered chat support to your website in minutes</p>
+        </div>
+
+        <div className="dashboard-section">
+          <h2>🧠 Knowledge Base</h2>
+          <p>Your chatbot&apos;s knowledge comes from your Contentstack content</p>
+          
+          {knowledgeStats && (
+            <div className="info-box" style={{ marginBottom: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <div>
+                  <strong>📚 Documents Indexed:</strong> {knowledgeStats.documentCount || 0}
+                </div>
+                <button
+                  onClick={fetchKnowledgeStats}
+                  style={{
+                    padding: '6px 12px',
+                    background: '#f3f4f6',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    fontSize: '13px'
+                  }}
+                >
+                  🔄 Refresh
+                </button>
+              </div>
+              {knowledgeStats.documentCount === 0 && (
+                <div style={{ 
+                  padding: '12px', 
+                  background: '#fef3c7', 
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  marginTop: '12px'
+                }}>
+                  ⚠️ No content indexed yet. Click &quot;Sync Content&quot; below to load your stack data.
+                </div>
+              )}
+            </div>
+          )}
+          
+          <button
+            onClick={triggerSync}
+            disabled={syncing}
+            style={{
+              padding: '12px 24px',
+              background: syncing 
+                ? '#9ca3af' 
+                : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+              color: 'white',
+              border: 'none',
+              borderRadius: '8px',
+              cursor: syncing ? 'not-allowed' : 'pointer',
+              fontSize: '16px',
+              fontWeight: '600',
+              width: '100%',
+              transition: 'all 0.3s ease'
+            }}
+          >
+            {syncing ? '🔄 Syncing...' : '🔄 Sync Content from Stack'}
+          </button>
+          
+          {syncResult && (
+            <div style={{
+              marginTop: '12px',
+              padding: '12px',
+              borderRadius: '8px',
+              background: syncResult.status === 'ok' ? '#d1fae5' : '#fee2e2',
+              color: syncResult.status === 'ok' ? '#065f46' : '#991b1b',
+              fontSize: '14px'
+            }}>
+              {syncResult.status === 'ok' ? (
+                <>
+                  ✅ Success! Indexed {syncResult.indexed || 0} documents
+                  {syncResult.failed > 0 && ` (${syncResult.failed} failed)`}
+                </>
+              ) : (
+                <>❌ Error: {syncResult.message}</>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="dashboard-section">

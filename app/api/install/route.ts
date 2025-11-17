@@ -53,9 +53,27 @@ export async function POST(request: NextRequest) {
     // For now, they're stored in the contentstackSync instance
     console.log('✅ Contentstack credentials configured')
 
+    // Automatically trigger initial sync if Gemini API key is available
+    let syncResult = null
+    const GEMINI_API_KEY = gemini_api_key || process.env.GEMINI_API_KEY
+    
+    if (GEMINI_API_KEY) {
+      try {
+        console.log('🔄 Starting automatic initial sync...')
+        syncResult = await contentstackSync.performInitialSync(GEMINI_API_KEY)
+        console.log('✅ Automatic sync completed:', syncResult)
+      } catch (syncError: any) {
+        console.error('⚠️ Automatic sync failed:', syncError.message)
+        // Don't fail installation if sync fails
+      }
+    }
+
     return NextResponse.json({ 
       status: 'ok', 
-      message: 'App installed successfully. Use /api/sync to perform initial content sync.' 
+      message: syncResult 
+        ? `App installed successfully. Synced ${syncResult.indexed} documents from your stack.`
+        : 'App installed successfully. Use /api/sync to perform initial content sync.',
+      sync: syncResult
     })
 
   } catch (error: any) {
