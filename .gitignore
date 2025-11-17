@@ -1,10 +1,10 @@
 # Next.js
-/.next/
-/out/
-/build/
+.next/
+out/
+build/
 
 # Dependencies
-/node_modules/
+node_modules/
 
 # Environment variables
 .env
@@ -18,10 +18,6 @@ yarn-error.log*
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
-
-# Old build artifacts (from Vite)
-/app/ 
-/dist/
 
 # macOS
 .DS_Store
@@ -39,5 +35,3 @@ next-env.d.ts
 .kiro/steering/byterover-rules.md
 .qoder/rules/byterover-rules.md
 .augment/rules/byterover-rules.md
-
-.env
