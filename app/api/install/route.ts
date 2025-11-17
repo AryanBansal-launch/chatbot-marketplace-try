@@ -21,11 +21,11 @@ export async function POST(request: NextRequest) {
       gemini_api_key
     } = config
 
-    // Support both naming conventions
-    const stackApiKey = api_key || contentstack_stack_api_key
-    const deliveryTokenValue = delivery_token || contentstack_delivery_token
-    const envValue = contentstack_environment || environment
-    const regionValue = contentstack_region || region
+    // Support both naming conventions and fall back to environment variables
+    const stackApiKey = api_key || contentstack_stack_api_key || process.env.NEXT_PUBLIC_CONTENTSTACK_STACK_API_KEY
+    const deliveryTokenValue = delivery_token || contentstack_delivery_token || process.env.NEXT_PUBLIC_CONTENTSTACK_DELIVERY_TOKEN
+    const envValue = contentstack_environment || environment || process.env.NEXT_PUBLIC_CONTENTSTACK_ENVIRONMENT || 'production'
+    const regionValue = contentstack_region || region || process.env.NEXT_PUBLIC_CONTENTSTACK_REGION || 'US'
 
     if (!stackApiKey || !deliveryTokenValue) {
       return NextResponse.json({ 

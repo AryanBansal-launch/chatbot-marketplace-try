@@ -13,6 +13,21 @@ export async function POST(request: NextRequest) {
       }, { status: 500 })
     }
 
+    // Initialize with environment variables if available
+    const stackApiKey = process.env.NEXT_PUBLIC_CONTENTSTACK_STACK_API_KEY
+    const deliveryToken = process.env.NEXT_PUBLIC_CONTENTSTACK_DELIVERY_TOKEN
+    const environment = process.env.NEXT_PUBLIC_CONTENTSTACK_ENVIRONMENT || 'production'
+    const region = process.env.NEXT_PUBLIC_CONTENTSTACK_REGION || 'US'
+
+    if (stackApiKey && deliveryToken) {
+      contentstackSync.initialize({
+        apiKey: stackApiKey,
+        deliveryToken: deliveryToken,
+        environment: environment,
+        region: region
+      })
+    }
+
     // Perform sync
     const result = await contentstackSync.performInitialSync(GEMINI_API_KEY)
     

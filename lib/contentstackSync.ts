@@ -23,16 +23,27 @@ interface Entry {
 class ContentstackSync {
   private apiKey: string | null = null
   private deliveryToken: string | null = null
-  private environment: string = 'production'
+  private environment: string = 'preview'
   private baseUrl: string = 'https://cdn.contentstack.io/v3'
 
   initialize(config: StackConfig) {
     this.apiKey = config.apiKey
     this.deliveryToken = config.deliveryToken
     this.environment = config.environment || 'production'
-    this.baseUrl = config.region === 'EU' 
-      ? 'https://eu-cdn.contentstack.io/v3'
-      : 'https://cdn.contentstack.io/v3'
+    
+    // Set correct CDN URL based on region
+    if (config.region === 'EU') {
+      this.baseUrl = 'https://eu-cdn.contentstack.io/v3'
+    } else if (config.region === 'AZURE_NA') {
+      this.baseUrl = 'https://azure-na-cdn.contentstack.com/v3'
+    } else if (config.region === 'AZURE_EU') {
+      this.baseUrl = 'https://azure-eu-cdn.contentstack.com/v3'
+    } else if (config.region === 'GCP_NA') {
+      this.baseUrl = 'https://gcp-na-cdn.contentstack.com/v3'
+    } else {
+      // Default to US
+      this.baseUrl = 'https://cdn.contentstack.io/v3'
+    }
   }
 
   async getContentTypes() {
@@ -49,7 +60,7 @@ class ContentstackSync {
   }
 
   async getEntries(contentTypeUid: string, locale: string = 'en-us') {
-    const url = `${this.baseUrl}/content_types/${contentTypeUid}/entries?locale=${locale}&include_count=true`
+    const url = `${this.baseUrl}/content_types/${contentTypeUid}/entries?environment=${this.environment}&locale=${locale}&include_count=true`
     const response = await fetch(url, {
       headers: {
         'api_key': this.apiKey!,
@@ -104,6 +115,9 @@ class ContentstackSync {
 
   async performInitialSync(geminiApiKey: string) {
     console.log('🔄 Starting initial content sync from Contentstack...')
+    console.log(`   Environment: ${this.environment}`)
+    console.log(`   Base URL: ${this.baseUrl}`)
+    console.log(`   API Key: ${this.apiKey?.substring(0, 10)}...`)
     
     if (!this.apiKey || !this.deliveryToken) {
       throw new Error('Contentstack credentials not configured')

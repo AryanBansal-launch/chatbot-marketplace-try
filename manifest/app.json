@@ -1,14 +1,13 @@
 {
-  "uid": "691ab20c05d018f673a8a409",
+  "uid": "691ab716969e48d25b1b2d61",
   "name": "TestBot_Aryan",
   "description": "Content-aware AI chatbot powered by Google Gemini with vector search",
   "target_type": "stack",
   "visibility": "private",
-  "version": 2,
+  "version": 4,
   "icon": "🤖",
   "oauth": {
-    "client_id": "fE5M4ShgHYkbF21m",
-    "client_secret": "UFYP6MY1HTjkdn2hrO6fwS4z7GLAv5CR",
+    "client_id": "s9BiRQh8jVXBDBNW",
     "redirect_uri": "https://chatbot-marketplace-try.contentstackapps.com/oauth/callback",
     "user_token_config": {
       "enabled": false,

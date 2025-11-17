@@ -1,4 +1,5 @@
-// In-memory vector store (for production, use Pinecone, Weaviate, etc.)
+// Upstash Vector-based store with cloud persistence
+import { Index } from '@upstash/vector'
 
 interface Document {
   id: string
@@ -15,7 +16,34 @@ interface SearchResult extends Document {
 }
 
 class VectorStore {
-  private documents: Document[] = []
+  private index: Index | null = null
+  private useUpstash: boolean = false
+
+  constructor() {
+    this.initializeUpstash()
+  }
+
+  private initializeUpstash() {
+    const upstashUrl = process.env.UPSTASH_VECTOR_REST_URL
+    const upstashToken = process.env.UPSTASH_VECTOR_REST_TOKEN
+
+    if (upstashUrl && upstashToken) {
+      try {
+        this.index = new Index({
+          url: upstashUrl,
+          token: upstashToken
+        })
+        this.useUpstash = true
+        console.log('✅ Upstash Vector initialized')
+      } catch (error) {
+        console.error('Failed to initialize Upstash Vector:', error)
+        this.useUpstash = false
+      }
+    } else {
+      console.warn('⚠️  Upstash Vector not configured. Set UPSTASH_VECTOR_REST_URL and UPSTASH_VECTOR_REST_TOKEN')
+      this.useUpstash = false
+    }
+  }
 
   // Generate embedding using Gemini API
   async generateEmbedding(text: string, apiKey: string): Promise<number[] | null> {
@@ -76,37 +104,40 @@ class VectorStore {
       return false
     }
 
-    // Store document with its embedding
-    const existingIndex = this.documents.findIndex(d => d.id === id)
-    const document: Document = {
-      id,
-      title,
-      content,
-      url,
-      metadata,
-      embedding,
-      timestamp: new Date().toISOString()
-    }
-
-    if (existingIndex >= 0) {
-      this.documents[existingIndex] = document
-      console.log(`Updated document: ${id}`)
+    if (this.useUpstash && this.index) {
+      try {
+        // Upsert to Upstash Vector
+        await this.index.upsert({
+          id,
+          vector: embedding,
+          metadata: {
+            title,
+            content,
+            url,
+            ...metadata,
+            timestamp: new Date().toISOString()
+          }
+        })
+        console.log(`✅ Upstash: Added/Updated document: ${id}`)
+        return true
+      } catch (error) {
+        console.error('Upstash upsert error:', error)
+        return false
+      }
     } else {
-      this.documents.push(document)
-      console.log(`Added new document: ${id}`)
+      console.error('❌ Upstash Vector not configured')
+      return false
     }
-
-    return true
   }
 
   // Search for similar documents
   async search(query: string, apiKey: string, topK: number = 3): Promise<SearchResult[]> {
-    if (this.documents.length === 0) {
-      console.log('No documents in vector store')
+    if (!this.useUpstash || !this.index) {
+      console.log('❌ Upstash Vector not configured')
       return []
     }
 
-    console.log(`Searching for: "${query}"`)
+    console.log(`🔍 Searching Upstash for: "${query}"`)
     const queryEmbedding = await this.generateEmbedding(query, apiKey)
     
     if (!queryEmbedding) {
@@ -114,44 +145,80 @@ class VectorStore {
       return []
     }
 
-    // Calculate similarity scores
-    const results: SearchResult[] = this.documents.map(doc => ({
-      ...doc,
-      similarity: this.cosineSimilarity(queryEmbedding, doc.embedding || [])
-    }))
+    try {
+      // Query Upstash Vector
+      const results = await this.index.query({
+        vector: queryEmbedding,
+        topK,
+        includeMetadata: true
+      })
 
-    // Sort by similarity and return top K
-    results.sort((a, b) => b.similarity - a.similarity)
-    const topResults = results.slice(0, topK)
+      console.log(`✅ Found ${results.length} relevant documents from Upstash`)
 
-    console.log(`Found ${topResults.length} relevant documents:`)
-    topResults.forEach((doc, i) => {
-      console.log(`  ${i + 1}. ${doc.title} (similarity: ${doc.similarity.toFixed(3)})`)
-    })
+      // Transform Upstash results to our SearchResult format
+      const searchResults: SearchResult[] = results.map((result: any) => {
+        const metadata = result.metadata || {}
+        return {
+          id: result.id,
+          title: metadata.title || 'Untitled',
+          content: metadata.content || '',
+          url: metadata.url || '',
+          metadata: metadata,
+          similarity: result.score,
+          timestamp: metadata.timestamp
+        }
+      })
 
-    return topResults
+      searchResults.forEach((doc, i) => {
+        console.log(`  ${i + 1}. ${doc.title} (similarity: ${doc.similarity.toFixed(3)})`)
+      })
+
+      return searchResults
+    } catch (error) {
+      console.error('Upstash search error:', error)
+      return []
+    }
   }
 
   // Delete document by ID
-  deleteDocument(id: string): boolean {
-    const index = this.documents.findIndex(d => d.id === id)
-    if (index >= 0) {
-      this.documents.splice(index, 1)
-      console.log(`Deleted document: ${id}`)
-      return true
+  async deleteDocument(id: string): Promise<boolean> {
+    if (!this.useUpstash || !this.index) {
+      console.log('❌ Upstash Vector not configured')
+      return false
     }
-    return false
+
+    try {
+      await this.index.delete(id)
+      console.log(`✅ Deleted document from Upstash: ${id}`)
+      return true
+    } catch (error) {
+      console.error('Upstash delete error:', error)
+      return false
+    }
   }
 
   // Get stats
-  getStats() {
-    return {
-      totalDocuments: this.documents.length,
-      documents: this.documents.map(d => ({
-        id: d.id,
-        title: d.title,
-        timestamp: d.timestamp
-      }))
+  async getStats() {
+    if (!this.useUpstash || !this.index) {
+      return {
+        documentCount: 0,
+        configured: false
+      }
+    }
+
+    try {
+      const info = await this.index.info()
+      return {
+        documentCount: info.vectorCount || 0,
+        dimension: info.dimension || 0,
+        configured: true
+      }
+    } catch (error) {
+      console.error('Upstash info error:', error)
+      return {
+        documentCount: 0,
+        configured: false
+      }
     }
   }
 }

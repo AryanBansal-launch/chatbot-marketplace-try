@@ -9,6 +9,15 @@ export default function Dashboard() {
   const [syncing, setSyncing] = useState(false)
   const [syncResult, setSyncResult] = useState<any>(null)
   const [knowledgeStats, setKnowledgeStats] = useState<any>(null)
+  const [showSetup, setShowSetup] = useState(false)
+  const [isConfigured, setIsConfigured] = useState<boolean | null>(null)
+  const [setupData, setSetupData] = useState({
+    gemini_api_key: '',
+    contentstack_stack_api_key: '',
+    contentstack_delivery_token: '',
+    contentstack_environment: 'production',
+    contentstack_region: 'US'
+  })
   
   // Use environment variable or current origin
   const host = typeof window !== 'undefined' 
@@ -40,6 +49,17 @@ export default function Dashboard() {
     }
   }
 
+  const checkConfiguration = async () => {
+    try {
+      const response = await fetch('/api/config')
+      const data = await response.json()
+      setIsConfigured(data.gemini?.configured || false)
+    } catch (error) {
+      console.error('Failed to check configuration:', error)
+      setIsConfigured(false)
+    }
+  }
+
   const triggerSync = async () => {
     setSyncing(true)
     setSyncResult(null)
@@ -56,8 +76,42 @@ export default function Dashboard() {
     }
   }
 
-  // Fetch knowledge stats on mount
+  const handleSetupSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSyncing(true)
+    setSyncResult(null)
+    
+    try {
+      // Step 1: Configure credentials
+      const installResponse = await fetch('/api/install', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config: setupData })
+      })
+      
+      const installData = await installResponse.json()
+      
+      if (installData.status === 'ok') {
+        setSyncResult({ 
+          status: 'ok', 
+          message: 'Configuration saved and sync completed!',
+          ...installData.sync
+        })
+        setShowSetup(false)
+        await fetchKnowledgeStats()
+      } else {
+        setSyncResult({ status: 'error', message: installData.message })
+      }
+    } catch (error: any) {
+      setSyncResult({ status: 'error', message: error.message })
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  // Fetch knowledge stats and check configuration on mount
   useEffect(() => {
+    checkConfiguration()
     fetchKnowledgeStats()
   }, [])
 
@@ -70,11 +124,213 @@ export default function Dashboard() {
           <p>Add intelligent AI-powered chat support to your website in minutes</p>
         </div>
 
-        <div className="dashboard-section">
-          <h2>🧠 Knowledge Base</h2>
-          <p>Your chatbot&apos;s knowledge comes from your Contentstack content</p>
-          
-          {knowledgeStats && (
+        {showSetup ? (
+          <div className="dashboard-section">
+            <h2>⚙️ Setup Your Chatbot</h2>
+            <p>Configure your chatbot to access your Contentstack content</p>
+            
+            <form onSubmit={handleSetupSubmit} style={{ marginTop: '24px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', fontSize: '14px' }}>
+                    Google Gemini API Key *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={setupData.gemini_api_key}
+                    onChange={(e) => setSetupData({ ...setupData, gemini_api_key: e.target.value })}
+                    placeholder="Enter your Gemini API key"
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      border: '2px solid #e5e7eb',
+                      borderRadius: '8px',
+                      fontSize: '14px',
+                      fontFamily: 'monospace'
+                    }}
+                  />
+                  <small style={{ color: '#6b7280', fontSize: '12px' }}>
+                    Get your free API key from <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style={{ color: '#667eea' }}>Google AI Studio</a>
+                  </small>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', fontSize: '14px' }}>
+                    Stack API Key *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={setupData.contentstack_stack_api_key}
+                    onChange={(e) => setSetupData({ ...setupData, contentstack_stack_api_key: e.target.value })}
+                    placeholder="Your Stack API Key"
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      border: '2px solid #e5e7eb',
+                      borderRadius: '8px',
+                      fontSize: '14px',
+                      fontFamily: 'monospace'
+                    }}
+                  />
+                  <small style={{ color: '#6b7280', fontSize: '12px' }}>
+                    Found in Stack → Settings → Stack Details
+                  </small>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', fontSize: '14px' }}>
+                    Delivery Token *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={setupData.contentstack_delivery_token}
+                    onChange={(e) => setSetupData({ ...setupData, contentstack_delivery_token: e.target.value })}
+                    placeholder="Your Delivery Token"
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      border: '2px solid #e5e7eb',
+                      borderRadius: '8px',
+                      fontSize: '14px',
+                      fontFamily: 'monospace'
+                    }}
+                  />
+                  <small style={{ color: '#6b7280', fontSize: '12px' }}>
+                    Found in Stack → Settings → Tokens
+                  </small>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', fontSize: '14px' }}>
+                    Environment *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={setupData.contentstack_environment}
+                    onChange={(e) => setSetupData({ ...setupData, contentstack_environment: e.target.value })}
+                    placeholder="production"
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      border: '2px solid #e5e7eb',
+                      borderRadius: '8px',
+                      fontSize: '14px'
+                    }}
+                  />
+                  <small style={{ color: '#6b7280', fontSize: '12px' }}>
+                    e.g., production, staging
+                  </small>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', fontSize: '14px' }}>
+                    Region *
+                  </label>
+                  <select
+                    required
+                    value={setupData.contentstack_region}
+                    onChange={(e) => setSetupData({ ...setupData, contentstack_region: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      border: '2px solid #e5e7eb',
+                      borderRadius: '8px',
+                      fontSize: '14px'
+                    }}
+                  >
+                    <option value="US">North America (US)</option>
+                    <option value="EU">Europe (EU)</option>
+                    <option value="AZURE_NA">Azure North America</option>
+                    <option value="AZURE_EU">Azure Europe</option>
+                    <option value="GCP_NA">GCP North America</option>
+                  </select>
+                </div>
+
+                <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
+                  <button
+                    type="submit"
+                    disabled={syncing}
+                    style={{
+                      flex: 1,
+                      padding: '12px 24px',
+                      background: syncing 
+                        ? '#9ca3af' 
+                        : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '8px',
+                      cursor: syncing ? 'not-allowed' : 'pointer',
+                      fontSize: '16px',
+                      fontWeight: '600'
+                    }}
+                  >
+                    {syncing ? '⚙️ Configuring...' : '✅ Save & Sync Content'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowSetup(false)}
+                    disabled={syncing}
+                    style={{
+                      padding: '12px 24px',
+                      background: '#f3f4f6',
+                      color: '#374151',
+                      border: '1px solid #e5e7eb',
+                      borderRadius: '8px',
+                      cursor: syncing ? 'not-allowed' : 'pointer',
+                      fontSize: '16px',
+                      fontWeight: '600'
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            {syncResult && (
+              <div style={{
+                marginTop: '16px',
+                padding: '12px',
+                borderRadius: '8px',
+                background: syncResult.status === 'ok' ? '#d1fae5' : '#fee2e2',
+                color: syncResult.status === 'ok' ? '#065f46' : '#991b1b',
+                fontSize: '14px'
+              }}>
+                {syncResult.status === 'ok' ? (
+                  <>
+                    ✅ {syncResult.message || 'Success!'}
+                    {syncResult.indexed > 0 && ` Indexed ${syncResult.indexed} documents.`}
+                  </>
+                ) : (
+                  <>❌ Error: {syncResult.message}</>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="dashboard-section">
+              <h2>🧠 Knowledge Base</h2>
+              <p>Your chatbot&apos;s knowledge comes from your Contentstack content</p>
+              
+              {isConfigured && (
+                <div style={{ 
+                  padding: '12px', 
+                  background: '#d1fae5', 
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  marginBottom: '16px',
+                  color: '#065f46'
+                }}>
+                  ✅ Configured via environment variables
+                </div>
+              )}
+              
+              {knowledgeStats && (
             <div className="info-box" style={{ marginBottom: '16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                 <div>
@@ -102,32 +358,57 @@ export default function Dashboard() {
                   fontSize: '14px',
                   marginTop: '12px'
                 }}>
-                  ⚠️ No content indexed yet. Click &quot;Sync Content&quot; below to load your stack data.
+                  ⚠️ No content indexed yet. 
+                  {isConfigured 
+                    ? ' Click "Sync Content" below to load your stack data.'
+                    : ' Click "Configure Chatbot" or "Sync Content" below.'
+                  }
                 </div>
               )}
             </div>
           )}
           
-          <button
-            onClick={triggerSync}
-            disabled={syncing}
-            style={{
-              padding: '12px 24px',
-              background: syncing 
-                ? '#9ca3af' 
-                : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              color: 'white',
-              border: 'none',
-              borderRadius: '8px',
-              cursor: syncing ? 'not-allowed' : 'pointer',
-              fontSize: '16px',
-              fontWeight: '600',
-              width: '100%',
-              transition: 'all 0.3s ease'
-            }}
-          >
-            {syncing ? '🔄 Syncing...' : '🔄 Sync Content from Stack'}
-          </button>
+          <div style={{ display: 'flex', gap: '12px' }}>
+            {!isConfigured && (
+              <button
+                onClick={() => setShowSetup(true)}
+                style={{
+                  padding: '12px 24px',
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontSize: '16px',
+                  fontWeight: '600',
+                  flex: 1
+                }}
+              >
+                ⚙️ Configure Chatbot
+              </button>
+            )}
+            
+            <button
+              onClick={triggerSync}
+              disabled={syncing}
+              style={{
+                padding: '12px 24px',
+                background: syncing 
+                  ? '#9ca3af' 
+                  : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                color: 'white',
+                border: 'none',
+                borderRadius: '8px',
+                cursor: syncing ? 'not-allowed' : 'pointer',
+                fontSize: '16px',
+                fontWeight: '600',
+                flex: 1,
+                transition: 'all 0.3s ease'
+              }}
+            >
+              {syncing ? '🔄 Syncing...' : '🔄 Sync Content'}
+            </button>
+          </div>
           
           {syncResult && (
             <div style={{
@@ -148,7 +429,9 @@ export default function Dashboard() {
               )}
             </div>
           )}
-        </div>
+          </div>
+        </>
+        )}
 
         <div className="dashboard-section">
           <h2>📋 Installation</h2>

@@ -3,7 +3,7 @@ import vectorStore from '@/lib/vectorStore'
 
 // GET /api/knowledge - Get vector store stats
 export async function GET(request: NextRequest) {
-  const stats = vectorStore.getStats()
+  const stats = await vectorStore.getStats()
   return NextResponse.json(stats)
 }
 
@@ -19,7 +19,7 @@ export async function DELETE(request: NextRequest) {
     }, { status: 400 })
   }
 
-  const success = vectorStore.deleteDocument(id)
+  const success = await vectorStore.deleteDocument(id)
   if (success) {
     return NextResponse.json({ 
       status: 'ok', 
