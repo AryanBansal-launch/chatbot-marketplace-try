@@ -27,6 +27,29 @@ body {
   gap: 12px;
 }
 
+.chat-header-text {
+  flex: 1;
+}
+
+.clear-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f3f4f6;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.clear-btn:hover {
+  background: #fee2e2;
+  transform: scale(1.05);
+}
+
 .chat-avatar {
   width: 40px;
   height: 40px;
@@ -387,4 +410,59 @@ body {
 
 .welcome-message p {
   font-size: 14px;
+}
+
+/* Source citations styling */
+.message-content hr.sources-divider {
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+  margin: 16px 0 12px 0;
+}
+
+.message-content a {
+  color: #667eea;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.message-content a:hover {
+  color: #764ba2;
+  text-decoration: underline;
+}
+
+.message.user .message-content a {
+  color: #e0e7ff;
+}
+
+.message.user .message-content a:hover {
+  color: #ffffff;
+}
+
+/* Message wrapper for better layout */
+.message-wrapper {
+  max-width: 75%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+  .message-content,
+  .message-wrapper {
+    max-width: 85%;
+  }
+  
+  .chat-header {
+    padding: 16px;
+  }
+  
+  .composer {
+    padding: 16px;
+  }
+  
+  .composer button {
+    padding: 12px 18px;
+    font-size: 14px;
+  }
 }
