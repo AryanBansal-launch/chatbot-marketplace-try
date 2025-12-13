@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       ? `${message}\n${context}\nPlease answer the question using the information provided above when relevant.`
       : message
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent`
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemma-3-27b-it:generateContent`
 
     const payload = {
       contents: [{
