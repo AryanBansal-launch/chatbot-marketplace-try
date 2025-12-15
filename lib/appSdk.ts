@@ -124,6 +124,27 @@ class AppSDKService {
     return this.useSDK
   }
 
+  // Get stack info (for UI display)
+  getStackInfo() {
+    return {
+      apiKey: this.getApiKey(),
+      environment: this.getEnvironment(),
+      region: this.getRegion()
+    }
+  }
+
+  // Get region
+  getRegion(): string {
+    if (typeof window === 'undefined') return 'US'
+    
+    const hostname = window.location.hostname
+    if (hostname.includes('eu-')) return 'EU'
+    if (hostname.includes('azure-na')) return 'AZURE_NA'
+    if (hostname.includes('azure-eu')) return 'AZURE_EU'
+    if (hostname.includes('gcp-na')) return 'GCP_NA'
+    return process.env.NEXT_PUBLIC_CONTENTSTACK_REGION || 'US'
+  }
+
   // Get status for debugging
   getStatus() {
     return {

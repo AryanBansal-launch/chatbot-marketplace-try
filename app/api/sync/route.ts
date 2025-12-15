@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     const region = process.env.NEXT_PUBLIC_CONTENTSTACK_REGION || 'US'
 
     if (stackApiKey && deliveryToken) {
-      contentstackSync.initialize({
+      contentstackSync.initializeManual({
         apiKey: stackApiKey,
         deliveryToken: deliveryToken,
         environment: environment,

@@ -41,8 +41,8 @@ export async function POST(request: NextRequest) {
       process.env.GEMINI_API_KEY = gemini_api_key
     }
 
-    // Initialize Contentstack sync with credentials
-    contentstackSync.initialize({
+    // Initialize Contentstack sync with credentials (manual mode)
+    contentstackSync.initializeManual({
       apiKey: stackApiKey,
       deliveryToken: deliveryTokenValue,
       environment: envValue,

@@ -136,7 +136,7 @@ export default function Dashboard() {
           }
           
           // Get config from installation
-          const config = appSdkService.getConfig()
+          const config = await appSdkService.getConfig()
           if (config.gemini_api_key) {
             setSetupData(prev => ({
               ...prev,
