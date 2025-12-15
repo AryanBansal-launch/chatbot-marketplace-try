@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import './dashboard.css'
+import appSdkService from '@/lib/appSdk'
 
 export default function Dashboard() {
   const [copied, setCopied] = useState(false)
@@ -11,6 +12,8 @@ export default function Dashboard() {
   const [knowledgeStats, setKnowledgeStats] = useState<any>(null)
   const [showSetup, setShowSetup] = useState(false)
   const [isConfigured, setIsConfigured] = useState<boolean | null>(null)
+  const [sdkInitialized, setSdkInitialized] = useState(false)
+  const [stackInfo, setStackInfo] = useState<any>(null)
   const [setupData, setSetupData] = useState({
     gemini_api_key: '',
     contentstack_stack_api_key: '',
@@ -109,10 +112,50 @@ export default function Dashboard() {
     }
   }
 
-  // Fetch knowledge stats and check configuration on mount
+  // Initialize App SDK and fetch data on mount
   useEffect(() => {
-    checkConfiguration()
-    fetchKnowledgeStats()
+    const initializeApp = async () => {
+      // Check if running inside Contentstack iframe
+      if (appSdkService.isInsideContentstack()) {
+        console.log('🔄 Initializing Contentstack App SDK...')
+        const initialized = await appSdkService.initialize()
+        
+        if (initialized) {
+          setSdkInitialized(true)
+          const info = appSdkService.getStackInfo()
+          setStackInfo(info)
+          
+          // Pre-fill setup data from SDK
+          if (info) {
+            setSetupData(prev => ({
+              ...prev,
+              contentstack_stack_api_key: info.apiKey || '',
+              contentstack_environment: info.environment || 'production',
+              contentstack_region: info.region || 'US'
+            }))
+          }
+          
+          // Get config from installation
+          const config = appSdkService.getConfig()
+          if (config.gemini_api_key) {
+            setSetupData(prev => ({
+              ...prev,
+              gemini_api_key: config.gemini_api_key || ''
+            }))
+          }
+          
+          console.log('✅ App SDK initialized with stack:', info?.apiKey?.substring(0, 10) + '...')
+        }
+      } else {
+        console.log('📍 Running outside Contentstack - using environment variables')
+      }
+      
+      // Always check configuration and fetch stats
+      checkConfiguration()
+      fetchKnowledgeStats()
+    }
+    
+    initializeApp()
   }, [])
 
   return (
@@ -317,7 +360,25 @@ export default function Dashboard() {
               <h2>🧠 Knowledge Base</h2>
               <p>Your chatbot&apos;s knowledge comes from your Contentstack content</p>
               
-              {isConfigured && (
+              {sdkInitialized && stackInfo && (
+                <div style={{ 
+                  padding: '12px', 
+                  background: '#dbeafe', 
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  marginBottom: '16px',
+                  color: '#1e40af'
+                }}>
+                  🔗 Connected via App SDK
+                  <div style={{ fontSize: '12px', marginTop: '4px', opacity: 0.8 }}>
+                    Stack: {stackInfo.apiKey?.substring(0, 10)}... | 
+                    Environment: {stackInfo.environment} | 
+                    Region: {stackInfo.region}
+                  </div>
+                </div>
+              )}
+              
+              {isConfigured && !sdkInitialized && (
                 <div style={{ 
                   padding: '12px', 
                   background: '#d1fae5', 

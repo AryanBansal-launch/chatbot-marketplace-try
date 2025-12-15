@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@contentstack/app-sdk": "^2.3.4",
     "@upstash/vector": "^1.2.2",
     "next": "^14.0.4",
     "node-fetch": "^3.3.2",
