@@ -60,6 +60,36 @@ class VectorStore {
       })
       
       const data = await response.json()
+      
+      // Check for API errors
+      if (data?.error) {
+        console.error('Gemini Embedding API error:', data.error.message || data.error)
+        
+        // If rate limited, wait and retry once
+        if (data.error.code === 429 || data.error.message?.includes('quota')) {
+          console.log('⏳ Rate limited, waiting 5 seconds before retry...')
+          await new Promise(resolve => setTimeout(resolve, 5000))
+          
+          const retryResponse = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              content: {
+                parts: [{ text }]
+              }
+            })
+          })
+          const retryData = await retryResponse.json()
+          
+          if (retryData?.embedding?.values) {
+            console.log('✅ Retry successful')
+            return retryData.embedding.values
+          }
+          console.error('❌ Retry also failed:', retryData?.error?.message || 'Unknown error')
+        }
+        return null
+      }
+      
       return data?.embedding?.values || null
     } catch (error) {
       console.error('Error generating embedding:', error)

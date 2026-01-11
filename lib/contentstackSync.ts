@@ -177,21 +177,56 @@ class ContentstackSync {
     }
   }
 
-  // Get entries for a content type
+  // Get reference fields for a content type
+  async getReferenceFields(contentTypeUid: string): Promise<string[]> {
+    try {
+      const contentTypes = await this.getContentTypes()
+      const contentType = contentTypes.find((ct: any) => ct.uid === contentTypeUid)
+      
+      if (!contentType) return []
+      
+      // Find all reference fields in the schema
+      const referenceFields: string[] = []
+      const schema = (contentType as any).schema || []
+      
+      for (const field of schema) {
+        if (field.data_type === 'reference') {
+          referenceFields.push(field.uid)
+        }
+      }
+      
+      return referenceFields
+    } catch (error) {
+      console.error('Error getting reference fields:', error)
+      return []
+    }
+  }
+
+  // Get entries for a content type (with references expanded)
   async getEntries(contentTypeUid: string, locale: string = 'en-us'): Promise<Entry[]> {
     if (!this.isInitialized) {
       await this.initialize()
     }
 
+    // Get reference fields for this content type
+    const referenceFields = await this.getReferenceFields(contentTypeUid)
+    console.log(`  Reference fields for ${contentTypeUid}:`, referenceFields.length > 0 ? referenceFields : 'none')
+
     // Use SDK if available
     if (this.useSDK && this.stack) {
       try {
-        const response = await this.stack
+        let query = this.stack
           .ContentType(contentTypeUid)
           .Entry
           .Query()
           .language(locale)
-          .find()
+        
+        // Include all reference fields
+        if (referenceFields.length > 0) {
+          query = query.includeReference(referenceFields)
+        }
+        
+        const response = await query.find()
         return response.entries || []
       } catch (error) {
         console.error(`SDK error fetching entries for ${contentTypeUid}:`, error)
@@ -199,9 +234,16 @@ class ContentstackSync {
       }
     }
 
-    // Fallback to REST API
+    // Fallback to REST API - include references
     try {
-      const url = `${this.baseUrl}/content_types/${contentTypeUid}/entries?environment=${this.environment}&locale=${locale}`
+      let url = `${this.baseUrl}/content_types/${contentTypeUid}/entries?environment=${this.environment}&locale=${locale}`
+      
+      // Add include[] params for each reference field
+      if (referenceFields.length > 0) {
+        const includeParams = referenceFields.map(field => `include[]=${field}`).join('&')
+        url += `&${includeParams}`
+      }
+      
       const response = await fetch(url, {
         headers: {
           'api_key': this.apiKey!,
@@ -216,37 +258,146 @@ class ContentstackSync {
     }
   }
 
-  // Extract text content from entry
+  // Extract text from a reference field (expanded object)
+  private extractReferenceContent(refData: any, fieldName: string): string {
+    if (!refData) return ''
+    
+    // Handle array of references
+    if (Array.isArray(refData)) {
+      return refData.map(item => this.extractSingleReference(item, fieldName)).filter(Boolean).join(', ')
+    }
+    
+    // Handle single reference
+    return this.extractSingleReference(refData, fieldName)
+  }
+
+  private extractSingleReference(refItem: any, fieldName: string): string {
+    if (!refItem || typeof refItem !== 'object') return ''
+    
+    // If it's just a UID string, skip it
+    if (typeof refItem === 'string') return ''
+    
+    // Extract meaningful fields from the referenced entry
+    const title = refItem.title || refItem.name || refItem.company_name || ''
+    const description = refItem.description || refItem.summary || ''
+    
+    if (title) {
+      // Create a readable reference string
+      const parts = [`${fieldName}: ${title}`]
+      if (description && typeof description === 'string') {
+        // Add short description (first 100 chars)
+        parts.push(description.substring(0, 100))
+      }
+      return parts.join(' - ')
+    }
+    
+    return ''
+  }
+
+  // Extract text content from entry (including references)
   extractContent(entry: Entry): string {
     const content: string[] = []
     
-    const textFields = ['description', 'body', 'content', 'text', 'summary', 'excerpt']
-    textFields.forEach(field => {
-      if (entry[field]) {
-        if (typeof entry[field] === 'string') {
-          content.push(entry[field])
-        } else if (typeof entry[field] === 'object') {
-          content.push(JSON.stringify(entry[field]))
-        }
-      }
-    })
-
+    // Common text fields to extract
+    const textFields = ['description', 'body', 'content', 'text', 'summary', 'excerpt', 'requirements', 'responsibilities']
+    
+    // Fields that are likely references (will be objects with title/name)
+    const referenceFieldNames = ['company', 'author', 'category', 'department', 'team', 'location', 'manager', 'client']
+    
+    // Fields to skip
+    const skipFields = ['uid', '_id', 'locale', 'created_at', 'updated_at', '_version', '_in_progress', 'publish_details', 'ACL']
+    
+    // Process all fields in the entry
     Object.keys(entry).forEach(key => {
-      if (typeof entry[key] === 'string' && 
-          entry[key].length > 50 && 
-          !['uid', '_id', 'locale', 'created_at', 'updated_at'].includes(key)) {
-        content.push(entry[key])
+      if (skipFields.includes(key)) return
+      
+      const value = entry[key]
+      
+      // Handle reference fields (expanded objects)
+      if (referenceFieldNames.includes(key) && value && typeof value === 'object') {
+        const refContent = this.extractReferenceContent(value, key)
+        if (refContent) {
+          content.push(refContent)
+        }
+        return
+      }
+      
+      // Handle array fields (like skills, benefits)
+      if (Array.isArray(value)) {
+        const arrayContent = this.extractArrayContent(value, key)
+        if (arrayContent) {
+          content.push(`${key}: ${arrayContent}`)
+        }
+        return
+      }
+      
+      // Handle text fields
+      if (textFields.includes(key) && value) {
+        if (typeof value === 'string') {
+          // Strip HTML tags for cleaner text
+          const cleanText = value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+          content.push(cleanText)
+        } else if (typeof value === 'object') {
+          content.push(JSON.stringify(value))
+        }
+        return
+      }
+      
+      // Handle other string fields that are substantial
+      if (typeof value === 'string' && value.length > 30 && !key.includes('url') && !key.includes('email')) {
+        content.push(`${key}: ${value}`)
       }
     })
     
-    return content.join('\n\n').substring(0, 5000)
+    return content.join('\n\n').substring(0, 8000)
+  }
+
+  // Extract content from array fields
+  private extractArrayContent(arr: any[], fieldName: string): string {
+    if (!arr || arr.length === 0) return ''
+    
+    // Handle array of objects (like skills with proficiency)
+    if (typeof arr[0] === 'object') {
+      return arr.map(item => {
+        if (item.skill) {
+          return item.proficiency ? `${item.skill} (${item.proficiency})` : item.skill
+        }
+        if (item.title || item.name) {
+          return item.title || item.name
+        }
+        return ''
+      }).filter(Boolean).join(', ')
+    }
+    
+    // Handle array of strings
+    if (typeof arr[0] === 'string') {
+      return arr.join(', ')
+    }
+    
+    return ''
   }
 
   // Convert entry to document format for vector store
   entryToDocument(entry: Entry, contentType: string) {
+    // Build a rich title that includes company name if available
+    let title = entry.title || entry.name || 'Untitled'
+    
+    // If this is a job entry with a company reference, include company in title
+    if (entry.company && typeof entry.company === 'object') {
+      const companyName = entry.company.title || entry.company.name || entry.company.company_name
+      if (companyName) {
+        title = `${title} at ${companyName}`
+      }
+    }
+    
+    // Add location if available
+    if (entry.location && typeof entry.location === 'string') {
+      title = `${title} - ${entry.location}`
+    }
+
     return {
       id: entry.uid,
-      title: entry.title || entry.name || 'Untitled',
+      title: title,
       content: this.extractContent(entry),
       url: entry.url || entry.slug || '',
       metadata: {
@@ -254,7 +405,9 @@ class ContentstackSync {
         locale: entry.locale || 'en-us',
         created_at: entry.created_at,
         updated_at: entry.updated_at,
-        tags: entry.tags || []
+        tags: entry.tags || [],
+        // Store company info in metadata for easy access
+        company: entry.company?.title || entry.company?.name || null
       }
     }
   }
@@ -301,6 +454,8 @@ class ContentstackSync {
               } else {
                 totalFailed++
               }
+              // Add delay between embedding calls to avoid rate limits
+              await new Promise(resolve => setTimeout(resolve, 1000))
             }
           }
         } catch (error: any) {
